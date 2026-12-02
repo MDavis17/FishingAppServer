@@ -20,6 +20,7 @@ from app.Auth.config import DATABASE_URL
 from app.Auth.database import Base
 import app.Auth.models  # noqa: F401
 import app.models.db_models  # noqa: F401
+import app.FeatureFlags.models  # noqa: F401
 
 # Use unpooled connection for migrations (best practice for Neon with PgBouncer)
 # Falls back to DATABASE_URL if unpooled is not set
