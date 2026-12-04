@@ -48,6 +48,9 @@ class SpeciesCatchHistory(BaseModel):
     mostRecentCatch: Optional[SpeciesCatchHistoryItem] = None
     catches: List[SpeciesCatchHistoryItem] = []
     monthlyCounts: List[MonthlyCatchCount] = []
+    averageCatchLength: Optional[float] = None
+    targetSuccessCount: int = 0
+    targetedTripCount: int = 0
 
 
 class LatLng(BaseModel):
