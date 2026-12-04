@@ -1,4 +1,3 @@
-from calendar import month_abbr
 from typing import Any, Dict, List, Optional, Set
 
 from sqlalchemy.orm import Session, joinedload
@@ -8,6 +7,8 @@ from app.Auth.models import UserFavorite
 from app.models.db_models import CatchEntry
 from app.models.db_models import Species as SpeciesRow
 from app.models.db_models import SpeciesGroup
+from app.models.db_models import Trip, trip_target_species
+from app.models.log import TripStatus
 
 _MONTH_LABELS = (
     "Jan",
@@ -145,19 +146,27 @@ def get_species_catch_history(
 
     most_recent_catch = _catch_item(catch_rows[0]) if catch_rows else None
 
-    counts_by_month = [0] * 12
-    for row in catch_rows:
-        if row.date_time is not None:
-            counts_by_month[row.date_time.month - 1] += 1
+    lengths = [row.length for row in catch_rows if row.length is not None]
+    average_catch_length = sum(lengths) / len(lengths) if lengths else None
 
-    monthly_counts = [
-        {
-            "month": m,
-            "label": month_abbr[m],
-            "count": counts_by_month[m - 1],
-        }
-        for m in range(1, 13)
-    ]
+    targeted_trip_rows = (
+        db.query(Trip.id)
+        .join(
+            trip_target_species,
+            Trip.id == trip_target_species.c.trip_id,
+        )
+        .filter(
+            Trip.user_id == user_id,
+            Trip.status == TripStatus.Completed.value,
+            trip_target_species.c.species_id == species_id,
+        )
+        .all()
+    )
+    targeted_trip_ids = {row.id for row in targeted_trip_rows}
+    targeted_trip_count = len(targeted_trip_ids)
+
+    caught_trip_ids = {row.trip_id for row in catch_rows}
+    target_success_count = len(targeted_trip_ids & caught_trip_ids)
 
     return {
         "totalCatches": total_catches,
@@ -165,6 +174,9 @@ def get_species_catch_history(
         "mostRecentCatch": most_recent_catch,
         "catches": catches,
         "monthlyCounts": _monthly_catch_counts(catch_rows),
+        "averageCatchLength": average_catch_length,
+        "targetSuccessCount": target_success_count,
+        "targetedTripCount": targeted_trip_count,
     }
 
 
