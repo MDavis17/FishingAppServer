@@ -22,6 +22,7 @@ from app.models.log import (
     Trip,
     TripCatchListResponse,
     TripStatus,
+    TripUpdate,
 )
 
 logger = logging.getLogger(__name__)
@@ -281,6 +282,29 @@ def add_catch(db: Session, trip_id: int, catch: Catch, user_id: int):
 
 
 TRIP_NOTES_MAX_LENGTH = 800
+
+
+def update_trip_details(
+    db: Session, trip_id: int, user_id: int, body: TripUpdate
+):
+    existing_trip = data_provider.get_trip_by_id(db, trip_id, user_id)
+    if not existing_trip:
+        raise ValueError("Trip not found")
+
+    location = ensure_general_location_name(body.location)
+    updated_trip_model = existing_trip.model_copy(
+        update={
+            "date": body.date,
+            "location": location,
+            "status": body.status,
+            "tripType": body.tripType,
+            "targetSpecies": body.targetSpecies,
+        }
+    )
+    updated_trip = data_provider.update_trip(db, updated_trip_model, user_id)
+    if not updated_trip:
+        raise ValueError("Failed to update trip")
+    return updated_trip
 
 
 def update_trip_notes(db: Session, trip_id: int, user_id: int, notes: Optional[str]):
