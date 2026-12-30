@@ -63,6 +63,16 @@ class Trip(BaseModel):
     savedLocationId: Optional[int] = None
 
 
+class TripUpdate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    date: datetime
+    location: Location
+    status: TripStatus
+    tripType: TripType
+    targetSpecies: List[Species] = []
+
+
 class TripNotesUpdate(BaseModel):
     notes: Optional[str] = None
 
