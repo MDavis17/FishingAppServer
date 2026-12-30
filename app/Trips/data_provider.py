@@ -115,6 +115,21 @@ def _catch_row_to_schema(row: CatchRow) -> Catch:
     )
 
 
+def _sync_trip_location_id(db: Session, user_id: int, row: TripRow) -> None:
+    saved = _user_saved_location_coords(db, user_id)
+    if not saved:
+        row.location_id = None
+        return
+    matched_id: Optional[int] = None
+    for saved_id, lat, lng in saved:
+        if _coordinates_match(
+            row.location_lat, row.location_lng, lat, lng
+        ):
+            matched_id = saved_id
+            break
+    row.location_id = matched_id
+
+
 def _apply_trip_fields(row: TripRow, trip: Trip) -> None:
     row.date = trip.date
     row.status = trip.status.value if isinstance(trip.status, TripStatus) else trip.status
@@ -276,10 +291,12 @@ def update_trip(db: Session, trip_to_update: Trip, user_id: int):
         return None
     _apply_trip_fields(row, trip_to_update)
     row.target_species = _resolve_target_species(db, trip_to_update)
+    _sync_trip_location_id(db, user_id, row)
     db.commit()
     db.refresh(row)
     db.refresh(row, attribute_names=["target_species"])
-    return _trip_row_to_schema(row)
+    saved = _user_saved_location_coords(db, user_id)
+    return _trip_row_to_schema(row, saved)
 
 
 def add_catch(db: Session, trip_id: int, catch: Catch, user_id: int):
